@@ -23,7 +23,7 @@ pa --output json task submit --profile PROFILE_NAME --agent AGENT_ID --space SPA
   --request request.json --idempotency-key feedback-batch-42 --file feedback.csv
 ```
 
-`--request` contains the TaskEnvelope itself. `--version VERSION_ID` is optional. Repeat `--file` for more attachments. No file upload step or Session ID lookup is needed. Do not pass cross-task `inputArtifactRefs` or another Session's fileId.
+`--request` contains the TaskEnvelope itself. `--agent-version VERSION_ID` optionally pins the published Agent version; `--version` displays the CLI version. Repeat `--file` for more attachments. No file upload step or Session ID lookup is needed. Do not pass cross-task `inputArtifactRefs` or another Session's fileId.
 
 5. Wait in bounded intervals:
 

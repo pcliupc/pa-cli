@@ -46,10 +46,10 @@ export function registerTaskCommands(program: Command): void {
     .requiredOption('--space <id>', 'Space ID')
     .requiredOption('--request <file>', 'TaskEnvelope JSON file')
     .requiredOption('--idempotency-key <key>', 'Stable business submission key; reuse on retry')
-    .option('--version <id>', 'Agent version ID; defaults to current published version')
+    .option('--agent-version <id>', 'Agent version ID; defaults to current published version')
     .option('--file <path>', 'Attach a file (repeatable)', (value: string, previous: string[]) => [...previous, value], [])
     .action(async (options, cmd) => execute(cmd, client => client.submit({
-      agentId: options.agent, spaceId: options.space, ...(options.version ? { agentVersionId: options.version } : {}),
+      agentId: options.agent, spaceId: options.space, ...(options.agentVersion ? { agentVersionId: options.agentVersion } : {}),
       idempotencyKey: options.idempotencyKey, taskEnvelope: readObject(options.request),
     }, options.file), { idempotencyKey: options.idempotencyKey, profile: options.profile }));
   command('get <taskId>', 'Read task status, pending decisions, and allowed actions')

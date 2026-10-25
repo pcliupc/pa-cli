@@ -507,7 +507,7 @@ pa --output json task result TASK_ID --profile PROFILE_NAME --download-dir ./res
 pa skills-install --dir .agents/skills
 ```
 
-`request.json` 包含 TaskEnvelope（至少 objective、definitionOfDone）；`--version` 可指定版本。`--profile` 仅影响本次 task 命令，不切换全局环境。网络响应不明时重试原 key 和原内容，不创建重复任务。
+`request.json` 包含 TaskEnvelope（至少 objective、definitionOfDone）；`--agent-version VERSION_ID` 可固定 Agent 发布版本，`--version` 用于查看 CLI 版本。`--profile` 仅影响本次 task 命令，不切换全局环境。网络响应不明时重试原 key 和原内容，不创建重复任务。
 
 控制命令为 `start / stop / recover / resume / continue-budget`，除 start 外须显式 `--command-id`。`--request` 可提供从 `get.allowedActions[].context` 保存的原上下文，支持准确重试。需要用户同意的审批和追加预算由调用方明确决定，不会自动执行。已完成普通任务只读。
 

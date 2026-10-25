@@ -1,5 +1,11 @@
 # PA CLI 更新记录
 
+## 未发布
+
+### 修复
+
+- `task submit` 使用 `--agent-version` 固定 Agent 发布版本，避免原 `--version` 被全局 CLI 版本选项拦截、未提交任务便退出。API 的 `agentVersionId` 字段保持不变。
+
 ## 1.11.0
 
 ### 新增

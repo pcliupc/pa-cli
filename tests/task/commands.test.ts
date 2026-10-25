@@ -12,7 +12,7 @@ beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'pa-task-command
 afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); vi.restoreAllMocks(); vi.unstubAllGlobals(); process.exitCode = 0; });
 async function run(args: string[]) {
   const { registerTaskCommands } = await import('../../src/commands/task/index.js');
-  const program = new Command().exitOverride().option('--output <format>', '', 'table').option('--server <url>');
+  const program = new Command().exitOverride().version('1.11.0').option('--output <format>', '', 'table').option('--server <url>');
   registerTaskCommands(program);
   await program.parseAsync(['--output', 'json', 'task', ...args], { from: 'user' });
 }
@@ -21,6 +21,27 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const state = { schemaVersion: 'pa-task-api/v1', taskId: 't', sessionId: 's', execution: { status: 'running' }, startup: { state: 'started' }, pendingInteractions: [], allowedActions: [] };
 
 describe('pa task commands', () => {
+  it('pins the Agent version without invoking the global CLI version option', async () => {
+    const fetch = vi.fn(async (_url, init) => {
+      expect(JSON.parse(init.body)).toMatchObject({ agentVersionId: 'published-version-4', idempotencyKey: 'pinned-task' });
+      return json({ taskId: 'pinned', agentVersionId: 'published-version-4' }, 202);
+    });
+    vi.stubGlobal('fetch', fetch);
+    await run(['submit', '--agent', 'a', '--space', 's', '--agent-version', 'published-version-4', '--idempotency-key', 'pinned-task', '--request', request({ objective: 'Pinned task', definitionOfDone: ['Done'] })]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout.mock.calls[0][0])).toMatchObject({ taskId: 'pinned', agentVersionId: 'published-version-4' });
+  });
+
+  it('keeps the global CLI version option separate from task submission', async () => {
+    const { registerTaskCommands } = await import('../../src/commands/task/index.js');
+    const output: string[] = [];
+    const program = new Command().exitOverride().version('1.11.0').configureOutput({ writeOut: value => output.push(value) });
+    registerTaskCommands(program);
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    await expect(program.parseAsync(['--version'], { from: 'user' })).rejects.toMatchObject({ code: 'commander.version' });
+    expect(output.join('')).toBe('1.11.0\n');
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it('submits envelope with explicit key and profile, printing exactly one JSON value', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url, init) => {
       expect(url).toBe('https://dev.test/api/tasks');

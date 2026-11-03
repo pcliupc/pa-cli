@@ -132,7 +132,11 @@ pa agent list --output json                # JSON 格式输出
 
 pa agent upload ./my-agent/                # 上传目录
 pa agent upload ./agent.yaml               # 上传 yaml
-pa agent upload ./agent.zip                # 上传 zip
+pa agent upload ./agent.zip                # 自动识别普通 PA / 轻量包
+pa agent upload ./light.zip --space <id>    # 轻量包导入为独立草稿
+pa agent upload ./light.zip --publish       # 校验后发布
+pa agent upload ./light.zip --agent <id> --replace-draft
+                                           # 确认替换已有轻量草稿
 pa agent upload ./my-agent-v2/ --agent demo
                                            # 给已有逻辑 Agent 创建新版本
 
@@ -144,6 +148,7 @@ pa agent version publish demo v3           # 切换当前发布版本
 
 pa agent download demo                     # 下载为 demo.zip
 pa agent download demo -o ./demo.zip       # 指定输出路径
+pa agent download light-demo --draft       # 导出已保存的轻量草稿
 
 pa agent insights demo                     # 生成业务洞察；默认 local
 pa agent insights demo --type business     # 显式选择业务洞察
@@ -153,6 +158,10 @@ pa agent insights demo --use-available     # 覆盖率不足时直接使用现�
 pa agent delete demo                       # 需确认；若已有历史会话则会停用而非彻底删除
 pa agent delete demo -f                    # 跳过确认；删除或停用取决于是否已有会话
 ```
+
+轻量包携带阶段、材料、题库、答案、规则和图片，可跨环境导入；不包含对话和学习记录。`upload` 自动识别类型，轻量包默认创建新草稿并打印编辑地址，普通 PA 保持原有发布行为。`--agent` 更新轻量目标草稿时自动检查修订号；目标有未发布修改时，先审阅，再用 `--replace-draft` 明确确认替换。`--publish` 同时适用于新建和更新；发布受阻时会说明草稿已保存，并提供编辑地址，命令以非零状态退出。
+
+`download` 默认导出当前发布版，未发布的轻量智能体导出已保存草稿；`--draft` 明确选择轻量草稿。图片随包携带，导入后无需重新上传 Excel 或素材。轻量上传遇到一次传输中断时，CLI 会用同一请求标识重试，避免重复创建；重新执行一条命令代表新的导入意图。IPA 包需要依赖绑定时请使用 Web 导入入口。
 
 ### 技能管理
 

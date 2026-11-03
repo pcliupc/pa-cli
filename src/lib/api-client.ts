@@ -15,6 +15,7 @@ export class ApiError extends Error {
     public readonly errorCode?: string,
     public readonly taskId?: string,
     public readonly sessionId?: string,
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -56,42 +57,44 @@ export class PaApiClient {
     const errorCode = extractField(body, "errorCode");
     const taskId = extractField(body, "taskId");
     const sessionId = extractField(body, "sessionId");
+    let details: Record<string, unknown> | undefined;
+    try { details = JSON.parse(body); } catch { /* Non-JSON responses have no details. */ }
 
     switch (response.status) {
       case 401:
         throw new ApiError(
           'Authentication failed. Run "pa config set apiKey <key>" to configure.',
           401,
-          errorKey, errorCode, taskId, sessionId,
+          errorKey, errorCode, taskId, sessionId, details,
         );
       case 403:
-        throw new ApiError("Permission denied.", 403, errorKey, errorCode, taskId, sessionId);
+        throw new ApiError("Permission denied.", 403, errorKey, errorCode, taskId, sessionId, details);
       case 404:
         throw new ApiError(
           `Resource not found. ${extractErrorMessage(body)}`,
           404,
-          errorKey, errorCode, taskId, sessionId,
+          errorKey, errorCode, taskId, sessionId, details,
         );
       case 409:
         throw new ApiError(
           `Conflict. ${extractErrorMessage(body)}`,
           409,
-          errorKey, errorCode, taskId, sessionId,
+          errorKey, errorCode, taskId, sessionId, details,
         );
       case 410:
         if (errorKey === "insightsJobResultExpired") {
-          throw new ApiError("Insight job result has expired.", 410, errorKey, errorCode, taskId, sessionId);
+          throw new ApiError("Insight job result has expired.", 410, errorKey, errorCode, taskId, sessionId, details);
         }
         throw new ApiError(
           `Resource expired. ${extractErrorMessage(body)}`,
           410,
-          errorKey, errorCode, taskId, sessionId,
+          errorKey, errorCode, taskId, sessionId, details,
         );
       default:
         throw new ApiError(
           `Server error (${response.status}). ${extractErrorMessage(body)}`,
           response.status,
-          errorKey, errorCode, taskId, sessionId,
+          errorKey, errorCode, taskId, sessionId, details,
         );
     }
   }

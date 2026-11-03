@@ -7,7 +7,8 @@ const postMultipartMock = vi.fn();
 const spinnerStartMock = vi.fn();
 const spinnerStopMock = vi.fn();
 
-vi.mock("../../src/lib/api-client.js", () => ({
+vi.mock("../../src/lib/api-client.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/lib/api-client.js")>(),
   PaApiClient: class {
     getJson = getJsonMock;
     postJson = postJsonMock;
@@ -172,7 +173,7 @@ describe("agent version commands", () => {
       "utf8",
     );
 
-    postMultipartMock.mockResolvedValueOnce({
+    postMultipartMock.mockResolvedValueOnce({kind: "harness", digest: "preview-digest"}).mockResolvedValueOnce({
       agent_id: "demo",
       status: "version_created",
       version_number: "v4",
@@ -181,8 +182,9 @@ describe("agent version commands", () => {
 
     await runAgentCommand(["agent", "upload", dir, "--agent", "demo", "--from", "v2"]);
 
-    expect(postMultipartMock).toHaveBeenCalledTimes(1);
-    const [, formData] = postMultipartMock.mock.calls[0];
+    expect(postMultipartMock).toHaveBeenCalledTimes(2);
+    expect(postMultipartMock.mock.calls[0][0]).toBe("/api/agents/upload/preview");
+    const [, formData] = postMultipartMock.mock.calls[1];
     expect(formData.get("agentId")).toBe("demo");
     expect(formData.get("sourceVersionId")).toBe("v2");
     expect(formData.get("publish")).toBe("false");

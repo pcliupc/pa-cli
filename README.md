@@ -337,6 +337,25 @@ pa usage clear                               # 清空平台用量统计并重置
 pa usage clear --force                       # 跳过确认
 ```
 
+### 用户配额与建号
+
+```bash
+pa quota get
+pa quota get --user <id>
+pa quota get --email trial@example.com
+pa --output json quota list --status pending
+pa quota list --status pending --cursor <nextCursor>
+pa --output json quota set --email trial@example.com --mode once --tokens 1000000 --request-id trial-1
+pa quota set --user <id> --agents 3 --sessions unlimited
+pa quota reset --user <id> --request-id reset-1
+pa quota cancel-preset --email trial@example.com --request-id cancel-1
+pa --output json user create --email new@example.com --name "Trial User" --role USER --quota-mode once --tokens 1000000 --request-id create-1
+```
+
+`pa quota get` 默认查询本人。指定用户或邮箱查询、分页、配置、重置、取消预设和建号都需要平台管理员权限。列表状态筛选支持 `pending`、`claimed` 和 `cancelled`。下一页使用响应中的 `nextCursor`。
+
+配额方式为 `once` 或 `auto`。新方案需要指定方式和至少一项正整数上限。部分调整只更新传入项，`unlimited` 清除对应上限。建号时配额可省略，有待认领预设时可提供字段覆盖。写命令直接提交，脚本可用相同的 `--request-id` 和请求内容重试。JSON 响应的 Token 数为十进制字符串，诊断信息写入 stderr，失败以非零状态退出。
+
 ### 示例库管理
 
 ```bash

@@ -167,27 +167,27 @@ export class PaApiClient {
   }
 
   async postJson<T = unknown>(apiPath: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-    try {
-      const response = await this.fetchFn(this.buildUrl(apiPath), {
-        ...(signal ? { signal, redirect: "error" as const } : {}),
-        method: "POST",
-        headers: {
-          ...this.headers(),
-          "Content-Type": "application/json",
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      await this.handleResponse(response);
-      return (await response.json()) as T;
-    } catch (err) {
-      throw wrapNetworkError(err, this.serverUrl);
-    }
+    return this.sendJson<T>("POST", apiPath, body, signal);
   }
 
   async patchJson<T = unknown>(apiPath: string, body?: unknown): Promise<T> {
+    return this.sendJson<T>("PATCH", apiPath, body);
+  }
+
+  async putJson<T = unknown>(apiPath: string, body?: unknown): Promise<T> {
+    return this.sendJson<T>("PUT", apiPath, body);
+  }
+
+  private async sendJson<T>(
+    method: "POST" | "PATCH" | "PUT",
+    apiPath: string,
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     try {
       const response = await this.fetchFn(this.buildUrl(apiPath), {
-        method: "PATCH",
+        ...(signal ? { signal, redirect: "error" as const } : {}),
+        method,
         headers: {
           ...this.headers(),
           "Content-Type": "application/json",

@@ -1,10 +1,20 @@
 # PA CLI 更新记录
 
-## 未发布
+## 1.12.0
+
+### 新增
+
+- **用户配额管理**：`pa quota get` 可查看本人的上限、用量、周期和重置历史。平台管理员可按用户 ID 或邮箱查看、设置配额，按用户 ID 重置，以及列出或取消邮箱预设。
+- **创建试用账号**：`pa user create` 可一步创建 PA 账号并设置试用配额，也可用 `pa quota set --email` 为尚未建号的 LMS 用户预设额度。Token、智能体数和新会话数可独立配置。
+- **轻量智能体包**：`pa agent upload` 自动识别轻量包，支持导入草稿、替换草稿和发布。`pa agent download --draft` 可导出已保存的轻量草稿。
 
 ### 修复
 
 - `task submit` 使用 `--agent-version` 固定 Agent 发布版本，避免原 `--version` 被全局 CLI 版本选项拦截、未提交任务便退出。API 的 `agentVersionId` 字段保持不变。
+
+### 使用说明
+
+- 配额和轻量智能体包命令需要目标 PA 平台提供对应 API。配额写命令支持用相同的 `--request-id` 重试同一请求。
 
 ## 1.11.0
 

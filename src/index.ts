@@ -16,6 +16,9 @@ import { registerUsageCommands } from "./commands/usage/index.js";
 import { registerInsightsCommands } from "./commands/insights/index.js";
 import { registerKnowledgeCommands } from "./commands/knowledge/index.js";
 
+import { registerQuotaCommands } from "./commands/quota/index.js";
+import { registerUserCommands } from "./commands/user/index.js";
+
 import { registerTaskCommands } from "./commands/task/index.js";
 
 const packageJson = JSON.parse(
@@ -46,5 +49,7 @@ registerUsageCommands(program);
 registerInsightsCommands(program);
 registerKnowledgeCommands(program);
 registerTaskCommands(program);
+registerQuotaCommands(program);
+registerUserCommands(program);
 
 program.parse();

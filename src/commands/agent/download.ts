@@ -11,14 +11,10 @@ export function registerAgentDownloadCommand(agentCmd: Command): void {
     .description("Download an agent as a zip file")
     .argument("<id>", "Agent ID")
     .option("-o, --output <path>", "Output file path")
-    .option(
-      "--draft",
-      "Export the saved lightweight draft instead of the published version",
-    )
     .action(
       async (
         agentId: string,
-        options: { output?: string; draft?: boolean },
+        options: { output?: string },
       ) => {
         const config = loadConfig();
         const parentOpts = agentCmd.parent?.opts?.() as
@@ -35,7 +31,7 @@ export function registerAgentDownloadCommand(agentCmd: Command): void {
         const spinner = ora(`Downloading agent "${agentId}"...`).start();
         try {
           await client.downloadFile(
-            `/api/agents/${encodeURIComponent(agentId)}/download${options.draft ? "?source=draft" : ""}`,
+            `/api/agents/${encodeURIComponent(agentId)}/download`,
             outputPath,
           );
           spinner.stop();

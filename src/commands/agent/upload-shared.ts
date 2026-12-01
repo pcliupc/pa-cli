@@ -16,9 +16,6 @@ export function buildAgentUploadFormData(
     sourceVersionId?: string;
     publish?: boolean;
     spaceId?: string;
-    requestId?: string;
-    digest?: string;
-    expectedRevision?: number;
   } = {},
 ): FormData {
   const resolvedPath = resolveAndValidateInputPath(inputPath);
@@ -36,11 +33,6 @@ export function buildAgentUploadFormData(
   }
   if (options.spaceId) {
     formData.append("space_id", options.spaceId);
-  }
-  if (options.requestId) formData.set("requestId", options.requestId);
-  if (options.digest) formData.set("digest", options.digest);
-  if (options.expectedRevision !== undefined) {
-    formData.set("expectedRevision", String(options.expectedRevision));
   }
 
   if (stat.isFile()) {

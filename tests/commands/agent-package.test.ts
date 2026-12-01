@@ -16,24 +16,23 @@ describe("Agent package commands over HTTP", () => {
   let server: http.Server, directory: string, zipPath: string, bytes: Buffer;
   let requests: { url: string; form?: FormData }[];
   let result: Record<string, unknown>, status: number, failTransport: boolean;
-  let hasUnpublishedChanges: boolean;
+  let kind: string, previewErrorKey: string | undefined;
   let logs: ReturnType<typeof vi.spyOn>, errors: ReturnType<typeof vi.spyOn>;
   beforeEach(async () => {
     requests = [];
     status = 201;
     failTransport = false;
-    hasUnpublishedChanges = false;
+    kind = "harness";
+    previewErrorKey = undefined;
     result = {
-      agent_id: "light-local",
-      name: "Portable",
-      status: "draft_created",
-      runtime_kind: "lightweight",
-      draft_revision: 1,
-      edit_url: "/pa/space/qa/agents/light-local/lightweight/edit",
+      agent_id: "training",
+      status: "created",
+      version_number: "v1",
+      current_version_number: "v1",
     };
     directory = await fs.mkdtemp(path.join(os.tmpdir(), "pa-package-command-"));
     bytes = await new JSZip()
-      .file("definition.json", '{"example":true}')
+      .file("config.yaml", "agent_id: training\nname: Training\n")
       .generateAsync({ type: "nodebuffer" });
     zipPath = path.join(directory, "portable.zip");
     await fs.writeFile(zipPath, bytes);
@@ -55,16 +54,10 @@ describe("Agent package commands over HTTP", () => {
         requests.push({ url: req.url!, form });
         res.setHeader("content-type", "application/json");
         if (req.url?.endsWith("/preview")) {
-          res.end(
-            JSON.stringify({
-              kind: "lightweight",
-              digest: "validated-digest",
-              expectedRevision: 4,
-              targets: [
-                { id: "light-local", revision: 4, hasUnpublishedChanges },
-              ],
-            }),
-          );
+          res.statusCode = previewErrorKey ? 422 : 200;
+          res.end(JSON.stringify(previewErrorKey
+            ? { errorKey: previewErrorKey }
+            : { kind, digest: "validated-digest" }));
           return;
         }
         if (failTransport) {
@@ -105,77 +98,59 @@ describe("Agent package commands over HTTP", () => {
   const uploads = () => requests.filter((r) => r.url === "/api/agents/upload");
   const output = () => logs.mock.calls.flat().join("\n");
 
-  it("imports a portable ZIP as a draft and prints its edit address", async () => {
+  it("uploads the exact package accepted by preview to the selected Space", async () => {
     await run("upload", zipPath, "--space", "space-qa");
     const form = uploads()[0].form!;
-    expect(form.get("requestId")).toMatch(/^[\w:-]+$/);
-    expect(form.get("space_id")).toBe("space-qa");
-    expect(Buffer.from(await (form.get("file") as File).arrayBuffer())).toEqual(
-      bytes,
-    );
-    expect(output()).toMatch(/draft/i);
-    expect(output()).toContain(`${config.serverUrl}${result.edit_url}`);
-  });
-  it("honors --publish for a new target", async () => {
-    result = {
-      ...result,
-      status: "published",
-      version_number: "v1",
-      current_version_number: "v1",
-    };
-    await run("upload", zipPath, "--publish");
-    expect(uploads()[0].form!.get("publish")).toBe("true");
-    expect(output()).toMatch(/published/i);
-    expect(output()).toContain("v1");
-  });
-  it("uses the target revision returned by the preview", async () => {
-    result = { ...result, status: "draft_updated", draft_revision: 5 };
-    await run("upload", zipPath, "--agent", "light-local");
-    const form = uploads()[0].form!;
-    expect(form.get("expectedRevision")).toBe("4");
     expect(form.get("digest")).toBe("validated-digest");
-    expect(form.get("agentId")).toBe("light-local");
+    expect(form.get("space_id")).toBe("space-qa");
+    expect(form.get("publish")).toBeNull();
+    expect(Buffer.from(await (form.get("file") as File).arrayBuffer())).toEqual(bytes);
+    expect(output()).toContain("created, version v1, current v1");
   });
-  it("requires an explicit flag before replacing unpublished target changes", async () => {
-    hasUnpublishedChanges = true;
-    await expect(
-      run("upload", zipPath, "--agent", "light-local"),
-    ).rejects.toThrow("EXIT:1");
+
+  it("creates a version under an existing Agent and publishes only when requested", async () => {
+    await run("upload", zipPath, "--agent", "training", "--from", "v1");
+    expect(uploads()[0].form!.get("agentId")).toBe("training");
+    expect(uploads()[0].form!.get("sourceVersionId")).toBe("v1");
+    expect(uploads()[0].form!.get("publish")).toBe("false");
+    await run("upload", zipPath, "--agent", "training", "--publish");
+    expect(uploads()[1].form!.get("publish")).toBe("true");
+  });
+
+  it.each([
+    ["lightweight", "agentPackage.errors.retiredPackage"],
+    ["ipa", "dependency bindings"],
+  ])("stops after preview for a %s package", async (packageKind, message) => {
+    kind = packageKind;
+    await expect(run("upload", zipPath)).rejects.toThrow("EXIT:1");
     expect(uploads()).toHaveLength(0);
-    expect(errors.mock.calls.flat().join("\n")).toContain("--replace-draft");
-    await run("upload", zipPath, "--agent", "light-local", "--replace-draft");
-    expect(uploads()).toHaveLength(1);
+    expect(errors.mock.calls.flat().join("\n")).toContain(message);
   });
-  it("retries ambiguous lightweight transport failures with the same intent", async () => {
-    failTransport = true;
-    await run("upload", zipPath);
-    expect(uploads()).toHaveLength(2);
-    const id = uploads()[0].form!.get("requestId");
-    expect(id).toBeTruthy();
-    expect(uploads()[1].form!.get("requestId")).toBe(id);
-    await run("upload", zipPath);
-    expect(uploads()[2].form!.get("requestId")).not.toBe(id);
+
+  it("reports retired packages rejected by the upload preview", async () => {
+    previewErrorKey = "agentPackage.errors.retiredPackage";
+    await expect(run("upload", zipPath)).rejects.toThrow("EXIT:1");
+    expect(uploads()).toHaveLength(0);
+    expect(errors.mock.calls.flat().join("\n")).toContain("no longer supported");
+    expect(errors.mock.calls.flat().join("\n")).toContain(previewErrorKey);
   });
-  it("reports the saved draft when explicit publication is blocked", async () => {
-    const draft = result;
+
+  it("reports server validation failures with the error key", async () => {
     status = 422;
-    result = {
-      errorKey: "agentPackage.errors.publishBlocked",
-      draft,
-      causeKey: "lightweight.errors.unsupportedQuestionType",
-    };
+    result = { errorKey: "paTraining.errors.invalidCourse" };
     await expect(run("upload", zipPath, "--publish")).rejects.toThrow("EXIT:1");
+    expect(errors.mock.calls.flat().join("\n")).toContain(result.errorKey);
+  });
+
+  it("avoids creating a second version after an ambiguous network failure", async () => {
+    failTransport = true;
+    await expect(run("upload", zipPath)).rejects.toThrow("EXIT:1");
     expect(uploads()).toHaveLength(1);
-    const text = errors.mock.calls.flat().join("\n");
-    expect(text).toMatch(/draft.*saved/i);
-    expect(text).toContain(`${config.serverUrl}${draft.edit_url}`);
-    expect(text).toContain("unsupportedQuestionType");
-    expect(output()).not.toMatch(/published/i);
   });
   it("downloads the exact package bytes", async () => {
     const outputPath = path.join(directory, "downloaded.zip");
-    await run("download", "light-local", "--output", outputPath);
+    await run("download", "training", "--output", outputPath);
     expect(await fs.readFile(outputPath)).toEqual(bytes);
-    expect(requests[0].url).toBe("/api/agents/light-local/download");
+    expect(requests[0].url).toBe("/api/agents/training/download");
   });
 });

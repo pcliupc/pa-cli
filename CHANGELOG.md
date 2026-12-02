@@ -1,9 +1,5 @@
 # PA CLI 更新记录
 
-## 待发布
-
-- 停止导入旧轻量智能体包，移除 `pa agent upload --replace-draft` 和 `pa agent download --draft`。培训智能体使用普通 PA 的上传、版本和下载命令。
-
 ## 1.12.0
 
 ### 新增

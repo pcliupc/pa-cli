@@ -1,6 +1,6 @@
 {
   "name": "@pcliupc/pa-cli",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "PA Framework CLI - manage agents and skills from the command line",
   "repository": {
     "type": "git",

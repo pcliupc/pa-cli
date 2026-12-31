@@ -85,7 +85,7 @@ function writeProfileFile(
   const profilesDir = getProfilesDir(configDir);
   fs.mkdirSync(profilesDir, { recursive: true });
   const filePath = path.join(profilesDir, `${name}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(config, null, 2), "utf-8");
+  fs.writeFileSync(filePath, JSON.stringify(config, null, 2), { encoding: "utf-8", mode: 0o600 });
   fs.chmodSync(filePath, 0o600);
 }
 

@@ -1,5 +1,11 @@
 # PA CLI 更新记录
 
+## 1.13.0
+
+- 新增 `pa session report-data`，供会话所在空间的管理员或平台管理员读取业务报告所需的会话列表和详情。目标平台需部署 `/api/session-report` 接口。
+- `pa session list --output json --with-pagination` 可同时返回会话列表、总数和页码。省略新参数时保持原有输出。
+- `pa config profile add` 支持 `--api-key-stdin`，可从标准输入读取 API Key，避免在命令参数中暴露密钥。
+
 ## 1.12.0
 
 ### 新增

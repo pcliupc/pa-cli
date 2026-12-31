@@ -24,17 +24,21 @@ export function registerSessionListCommand(sessionCmd: Command): void {
   sessionCmd
     .command("list")
     .description("List sessions")
+    .option("--with-pagination", "Include items and pagination metadata in JSON output")
     .option("--agent <id>", "Filter by agent ID")
     .option("--scope <scope>", "Scope: self or all (default: self)", "self")
     .option("--page <n>", "Page number (default: 1)", "1")
     .option("--limit <n>", "Page size (default: 20)", "20")
     .option("--space <id>", "Filter by space ID")
-    .action(async (options: { agent?: string; scope?: string; page?: string; limit?: string; space?: string }) => {
+    .action(async (options: { withPagination?: boolean; agent?: string; scope?: string; page?: string; limit?: string; space?: string }) => {
       const config = loadConfig();
       const parentOpts = sessionCmd.parent?.opts?.() as { output?: string; server?: string } | undefined;
       const serverUrl = parentOpts?.server ?? config.serverUrl;
       const outputFormat = (parentOpts?.output ?? "table") as OutputFormat;
 
+      if (options.withPagination && outputFormat !== "json") {
+        throw new Error("--with-pagination requires --output json");
+      }
       const client = new PaApiClient({ serverUrl, apiKey: config.apiKey });
 
       const spinner = ora("Loading sessions...").start();
@@ -53,6 +57,16 @@ export function registerSessionListCommand(sessionCmd: Command): void {
 
         const sessions = resp.items;
         spinner.stop();
+
+        if (options.withPagination) {
+          const { total, page, pageSize } = resp;
+          if (!Array.isArray(sessions) || !Number.isSafeInteger(total) || total < 0 ||
+              !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1) {
+            throw new Error("Invalid session pagination response.");
+          }
+          console.log(JSON.stringify({ items: sessions, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }));
+          return;
+        }
 
         if (sessions.length === 0) {
           console.log("No sessions found.");

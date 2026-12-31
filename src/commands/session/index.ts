@@ -1,3 +1,4 @@
+import { registerSessionReportData } from "./report-data.js";
 import { Command } from "commander";
 import { registerSessionListCommand } from "./list.js";
 import { registerSessionGetCommand } from "./get.js";
@@ -10,6 +11,7 @@ import { registerSessionSummarizeCommand } from "./summarize.js";
 export function registerSessionCommands(program: Command): void {
   const sessionCmd = program.command("session").description("Manage sessions");
   registerSessionListCommand(sessionCmd);
+  registerSessionReportData(sessionCmd);
   registerSessionGetCommand(sessionCmd);
   registerSessionDeleteCommand(sessionCmd);
   registerSessionLogsCommand(sessionCmd);

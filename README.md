@@ -225,6 +225,11 @@ pa session list --scope all --agent demo   # 所有用户（需管理员）
 pa session list --page 2 --limit 10        # 分页
 pa session list --output json              # JSON 格式
                                            # 包含 agent_version_id/agent_version_number
+pa session list --output json --with-pagination  # 同时返回总数、页码、每页条数和总页数
+
+# 业务报告数据，仅限会话所在空间管理员或平台管理员，平台需已部署 /api/session-report
+pa session report-data --profile prod --space <space-id> --agent <agent-id>
+pa session report-data --profile prod --space <space-id> --agent <agent-id> --session <session-id>
 
 pa session get <id>                        # 查看详情（阶段状态等）
 pa session get <id> --output json          # 完整详情（含消息）
@@ -462,7 +467,7 @@ pa skills-install --dir .agents/skills       # Codex 等 Agent 可使用的项�
 
 ## 认证
 
-CLI 使用 API Key 认证。每个登录用户都可以在 PA Web 平台的 `/pa/profile/api-keys` 页面创建和撤销自己的 API Key。通过 `pa config profile add <name> --api-key <key>` 添加到对应环境的 Profile 中，或使用 `pa config set apiKey <key>` 修改当前 Profile 的 Key。
+CLI 使用 API Key 认证。每个登录用户都可以在 PA Web 平台的 `/pa/profile/api-keys` 页面创建和撤销自己的 API Key。创建配置时，建议通过管道将密钥传给 `pa config profile add <name> --server-url <url> --api-key-stdin`，避免密钥出现在进程参数中。也可以使用原有的 `--api-key <key>` 参数或 `pa config set apiKey <key>` 命令。
 
 ---
 

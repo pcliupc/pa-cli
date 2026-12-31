@@ -117,3 +117,23 @@ describe("session version-aware commands", () => {
     expect(logSpy).toHaveBeenCalledWith("  Version: v3 (ver-3)");
   });
 });
+
+describe("opt-in machine readable session pagination", () => {
+  it.each([0, 100, 101])("preserves page info for total %i", async (total) => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const items = Array.from({ length: Math.min(total, 100) }, (_, id) => ({ id }));
+    const data = { items, page: 1, pageSize: 100, total };
+    getJsonMock.mockResolvedValueOnce(data);
+    await runSessionCommand(["session", "list", "--with-pagination", "--limit", "100", "--output", "json"]);
+    expect(JSON.parse(log.mock.lastCall![0])).toEqual({ ...data, totalPages: Math.ceil(total / 100) });
+    log.mockRestore();
+  });
+
+  it("preserves the original empty response without the switch", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    getJsonMock.mockResolvedValueOnce({ items: [], page: 1, pageSize: 20, total: 0 });
+    await runSessionCommand(["session", "list", "--output", "json"]);
+    expect(log).toHaveBeenCalledWith("No sessions found.");
+    log.mockRestore();
+  });
+});

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Command } from "commander";
 import chalk from "chalk";
 import {
@@ -103,14 +104,23 @@ export function registerConfigCommand(program: Command): void {
     .description("Add a new configuration profile")
     .argument("<name>", "Profile name (letters, numbers, hyphens, underscores)")
     .requiredOption("-u, --server-url <url>", "Server URL")
-    .requiredOption("-k, --api-key <key>", "API key")
+    .option("-k, --api-key <key>", "API key")
+    .option("--api-key-stdin", "Read a single API key from a pipe instead of a command argument")
     .action(
-      (name: string, opts: { serverUrl: string; apiKey: string }) => {
+      (name: string, opts: { serverUrl: string; apiKey?: string; apiKeyStdin?: boolean }) => {
         try {
+          if (Boolean(opts.apiKeyStdin) === (opts.apiKey !== undefined)) {
+            throw new Error("Use exactly one of --api-key or --api-key-stdin.");
+          }
+          if (opts.apiKeyStdin && process.stdin.isTTY) {
+            throw new Error("Pipe the key to --api-key-stdin to avoid terminal echo.");
+          }
+          const apiKey = opts.apiKeyStdin ? readFileSync(0, "utf8").trim() : opts.apiKey;
+          if (!apiKey || /[\r\n]/.test(apiKey)) throw new Error("Expected a single non-empty API key.");
           addProfile({
             name,
             serverUrl: opts.serverUrl,
-            apiKey: opts.apiKey,
+            apiKey,
           });
           console.log(chalk.green(`✓ Profile "${name}" added.`));
 
